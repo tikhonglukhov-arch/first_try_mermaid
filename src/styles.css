@@ -1,0 +1,134 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body,
+#app {
+  overflow: hidden;
+}
+
+.theme-light body,
+.theme-light #app {
+  background-color: rgb(248 250 252);
+  color: rgb(15 23 42);
+}
+
+.theme-light .bg-slate-950 {
+  background-color: rgb(248 250 252);
+}
+.theme-light .bg-slate-900 {
+  background-color: rgb(241 245 249);
+}
+.theme-light .bg-slate-900\/40 {
+  background-color: rgba(241, 245, 249, 0.7);
+}
+.theme-light .bg-slate-950\/60 {
+  background-color: rgba(248, 250, 252, 0.8);
+}
+.theme-light .border-slate-800 {
+  border-color: rgb(203 213 225);
+}
+.theme-light .border-slate-700 {
+  border-color: rgb(226 232 240);
+}
+.theme-light .text-slate-100,
+.theme-light .text-slate-200,
+.theme-light .text-slate-300 {
+  color: rgb(15 23 42);
+}
+.theme-light .text-slate-400,
+.theme-light .text-slate-500,
+.theme-light .text-slate-600 {
+  color: rgb(71 85 105);
+}
+.theme-light .hover\:bg-slate-800:hover {
+  background-color: rgb(226 232 240);
+}
+.theme-light .hover\:bg-slate-900:hover {
+  background-color: rgb(226 232 240);
+}
+.theme-light .bg-black\/60 {
+  background-color: rgba(0, 0, 0, 0.3);
+}
+
+.md :where(p) {
+  margin: 0.5rem 0;
+}
+.md :where(ul, ol) {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+}
+.md :where(li) {
+  margin: 0.125rem 0;
+}
+.md :where(a) {
+  color: rgb(125 211 252);
+  text-decoration: underline;
+}
+.md :where(code) {
+  border-radius: 0.375rem;
+  background: rgba(15, 23, 42, 0.6);
+  padding: 0.1rem 0.3rem;
+  font-size: 0.85em;
+}
+.md :where(pre) {
+  margin: 0.5rem 0;
+  overflow: auto;
+  border-radius: 0.75rem;
+  border: 1px solid rgb(30 41 59);
+  background: rgb(2 6 23);
+  padding: 0.75rem;
+}
+.md :where(pre code) {
+  background: transparent;
+  padding: 0;
+}
+
+.editor-highlight,
+.editor-input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  border: 0;
+  padding: 0.75rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size: 12px;
+  line-height: 1.25rem;
+  white-space: pre;
+  overflow: auto;
+}
+
+.editor-highlight {
+  color: rgb(148 163 184);
+  pointer-events: none;
+}
+
+.editor-input {
+  background: transparent;
+  color: transparent;
+  caret-color: rgb(241 245 249);
+  resize: none;
+  outline: none;
+}
+
+.token.comment {
+  color: rgb(100 116 139);
+}
+.token.keyword {
+  color: rgb(251 191 36);
+}
+.token.operator {
+  color: rgb(56 189 248);
+}
+.token.punctuation {
+  color: rgb(167 139 250);
+}
+.token.string {
+  color: rgb(248 113 113);
+}
