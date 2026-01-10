@@ -26,6 +26,7 @@ export interface ChatSession {
   id: string;
   title: string;
   messages: ChatMessage[];
+  mermaidDraft: string;
   mermaidCode: string;
   createdAt: number;
   updatedAt: number;
@@ -41,6 +42,7 @@ export interface Settings {
   openrouterFreeOnly: boolean;
   theme: "dark" | "light";
   language: "ru" | "en" | "uk";
+  rememberCredentials: boolean;
 }
 
 export interface OpenRouterModel {

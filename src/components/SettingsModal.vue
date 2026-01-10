@@ -197,6 +197,19 @@ function update(partial: Partial<Settings>) {
                   {{ t(props.settings.language, "settings.proxy.check") }}
                 </button>
               </div>
+              <label class="mt-2 flex items-center gap-2 text-xs text-slate-400">
+                <input
+                  type="checkbox"
+                  class="h-3 w-3 rounded border-slate-600 bg-slate-900 text-slate-200"
+                  :checked="props.settings.rememberCredentials"
+                  @change="
+                    update({
+                      rememberCredentials: ($event.target as HTMLInputElement).checked
+                    })
+                  "
+                />
+                {{ t(props.settings.language, "settings.rememberCredentials") }}
+              </label>
               <div v-if="props.proxyError" class="text-xs text-rose-300">
                 {{ props.proxyError }}
               </div>

@@ -25,6 +25,9 @@ const dictionaries: Record<Language, Dictionary> = {
     "chat.role.assistant": "ассистент",
 
     "editor.title": "Mermaid",
+    "editor.invalid": "Невалидный Mermaid: ",
+    "editor.copy": "Копировать",
+    "editor.copied": "Скопировано",
     "preview.title": "Превью",
     "preview.reset": "Сбросить вид",
     "preview.download": "Скачать SVG",
@@ -60,6 +63,7 @@ const dictionaries: Record<Language, Dictionary> = {
     "settings.placeholder.customKey": "Ключ Cliproxyapi",
     "settings.placeholder.openrouterKey": "Bearer токен",
     "settings.placeholder.customUrl": "http://localhost:3000/v1",
+    "settings.rememberCredentials": "Сохранять ключ и URL",
 
     "app.pickModel": "Сначала выберите модель (в настройках).",
     "app.setBaseUrl": "Укажите Base URL в настройках.",
@@ -89,6 +93,9 @@ const dictionaries: Record<Language, Dictionary> = {
     "chat.role.assistant": "assistant",
 
     "editor.title": "Mermaid",
+    "editor.invalid": "Invalid Mermaid: ",
+    "editor.copy": "Copy",
+    "editor.copied": "Copied",
     "preview.title": "Preview",
     "preview.reset": "Reset view",
     "preview.download": "Download SVG",
@@ -124,6 +131,7 @@ const dictionaries: Record<Language, Dictionary> = {
     "settings.placeholder.customKey": "Cliproxyapi key",
     "settings.placeholder.openrouterKey": "Bearer token",
     "settings.placeholder.customUrl": "http://localhost:3000/v1",
+    "settings.rememberCredentials": "Remember key and URL",
 
     "app.pickModel": "Pick a model first (in settings).",
     "app.setBaseUrl": "Set Base URL in settings.",
@@ -153,6 +161,9 @@ const dictionaries: Record<Language, Dictionary> = {
     "chat.role.assistant": "асистент",
 
     "editor.title": "Mermaid",
+    "editor.invalid": "Невалідний Mermaid: ",
+    "editor.copy": "Копіювати",
+    "editor.copied": "Скопійовано",
     "preview.title": "Прев’ю",
     "preview.reset": "Скинути вид",
     "preview.download": "Завантажити SVG",
@@ -188,6 +199,7 @@ const dictionaries: Record<Language, Dictionary> = {
     "settings.placeholder.customKey": "Ключ Cliproxyapi",
     "settings.placeholder.openrouterKey": "Bearer токен",
     "settings.placeholder.customUrl": "http://localhost:3000/v1",
+    "settings.rememberCredentials": "Зберігати ключ і URL",
 
     "app.pickModel": "Спочатку виберіть модель (у налаштуваннях).",
     "app.setBaseUrl": "Вкажіть Base URL у налаштуваннях.",

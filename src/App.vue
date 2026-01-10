@@ -9,6 +9,7 @@ import SettingsModal from "@/components/SettingsModal.vue";
 import type { ChatMessage, ChatSession, OpenRouterModel, Settings } from "@/types";
 import { buildClarifyPrompt, buildDiagramPrompt } from "@/lib/systemPrompt";
 import { t } from "@/lib/i18n";
+import mermaid from "mermaid";
 import {
   checkOpenAIConnection,
   createChatCompletion,
@@ -32,7 +33,8 @@ const defaults: Settings = {
   customModel: "",
   openrouterFreeOnly: false,
   theme: "dark",
-  language: "ru"
+  language: "ru",
+  rememberCredentials: true
 };
 
 const persisted = loadState();
@@ -49,6 +51,8 @@ const initialSession: ChatSession = {
   id: nowId(),
   title: defaultChatTitle(),
   messages: persisted && "messages" in persisted ? persisted.messages : [],
+  mermaidDraft:
+    persisted && "mermaidCode" in persisted ? persisted.mermaidCode : defaultMermaidCode,
   mermaidCode: persisted && "mermaidCode" in persisted ? persisted.mermaidCode : defaultMermaidCode,
   createdAt: Date.now(),
   updatedAt: Date.now()
@@ -56,7 +60,12 @@ const initialSession: ChatSession = {
 
 const loadedSessions =
   persisted && "sessions" in persisted ? persisted.sessions : [initialSession];
-const sessions = ref<ChatSession[]>(loadedSessions.length ? loadedSessions : [initialSession]);
+const normalizedSessions = (loadedSessions.length ? loadedSessions : [initialSession]).map((s) => ({
+  ...s,
+  mermaidDraft: (s as any).mermaidDraft ?? s.mermaidCode ?? defaultMermaidCode,
+  mermaidCode: s.mermaidCode ?? defaultMermaidCode
+}));
+const sessions = ref<ChatSession[]>(normalizedSessions);
 const initialActiveSessionId = (() => {
   if (persisted && "activeSessionId" in persisted) {
     const match = sessions.value.find((s) => s.id === persisted.activeSessionId);
@@ -77,6 +86,7 @@ const proxyError = ref<string>("");
 const customModels = ref<string[]>([]);
 const customModelsLoading = ref(false);
 const customModelsError = ref<string>("");
+const mermaidError = ref<string>("");
 
 const activeSession = computed(() => {
   return sessions.value.find((s) => s.id === activeSessionId.value) ?? sessions.value[0];
@@ -89,6 +99,16 @@ const messages = computed<ChatMessage[]>({
   set(next) {
     if (!activeSession.value) return;
     updateSession(activeSession.value.id, { messages: next });
+  }
+});
+
+const mermaidDraft = computed<string>({
+  get() {
+    return activeSession.value?.mermaidDraft ?? defaultMermaidCode;
+  },
+  set(next) {
+    if (!activeSession.value) return;
+    updateSession(activeSession.value.id, { mermaidDraft: next });
   }
 });
 
@@ -124,6 +144,11 @@ watch(
   () => settings.theme,
   (theme) => {
     document.documentElement.classList.toggle("theme-light", theme === "light");
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: "strict",
+      theme: theme === "light" ? "neutral" : "dark"
+    });
   },
   { immediate: true }
 );
@@ -243,6 +268,7 @@ function startNewChat() {
     id: nowId(),
     title: defaultChatTitle(),
     messages: [],
+    mermaidDraft: defaultMermaidCode,
     mermaidCode: defaultMermaidCode,
     createdAt: Date.now(),
     updatedAt: Date.now()
@@ -349,10 +375,98 @@ async function buildDiagram() {
     });
 
     const { mermaidCode: extracted } = extractMermaidBlock(reply);
-    if (extracted) mermaidCode.value = extracted;
+    if (extracted) {
+      const error = await tryParseMermaid(extracted);
+      if (!error) {
+        mermaidDraft.value = extracted;
+      } else {
+        const fixed = await tryFixMermaid(extracted, error);
+        if (fixed) {
+          mermaidDraft.value = fixed;
+        } else {
+          mermaidError.value = `${t(settings.language, "editor.invalid")}${error}`;
+        }
+      }
+    }
     autoTitleSessionFromReply(reply);
   } finally {
     isBuilding.value = false;
+  }
+}
+
+let validateTimer: number | null = null;
+watch(
+  mermaidDraft,
+  (code) => {
+    if (validateTimer) window.clearTimeout(validateTimer);
+    validateTimer = window.setTimeout(() => {
+      validateMermaid(code);
+    }, 250);
+  },
+  { immediate: true }
+);
+
+async function validateMermaid(code: string) {
+  const trimmed = code.trim();
+  if (!trimmed) {
+    mermaidError.value = "";
+    mermaidCode.value = "";
+    return;
+  }
+  try {
+    await mermaid.parse(trimmed);
+    mermaidError.value = "";
+    mermaidCode.value = code;
+  } catch (e: any) {
+    mermaidError.value =
+      e?.message ? String(e.message) : t(settings.language, "editor.invalid");
+  }
+}
+
+async function tryParseMermaid(code: string): Promise<string | null> {
+  const trimmed = code.trim();
+  if (!trimmed) return t(settings.language, "editor.invalid");
+  try {
+    await mermaid.parse(trimmed);
+    return null;
+  } catch (e: any) {
+    return e?.message ? String(e.message) : t(settings.language, "editor.invalid");
+  }
+}
+
+async function tryFixMermaid(code: string, error: string): Promise<string | null> {
+  const model = selectedModel.value.trim();
+  const baseUrl = effectiveBaseUrl.value.trim();
+  if (!model || !baseUrl) return null;
+  const system = [
+    "You are a Mermaid syntax fixer.",
+    "Return ONLY corrected Mermaid code wrapped in triple backticks with the 'mermaid' language tag.",
+    "Do not add explanations."
+  ].join("\n");
+  const user = [
+    "Fix the Mermaid code so it parses without errors.",
+    `Error: ${error}`,
+    "Code:",
+    "```mermaid",
+    code,
+    "```"
+  ].join("\n");
+  try {
+    const reply = await createChatCompletion({
+      baseUrl,
+      apiKey: settings.apiKey,
+      model,
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: user }
+      ]
+    });
+    const { mermaidCode: extracted } = extractMermaidBlock(reply);
+    if (!extracted) return null;
+    const check = await tryParseMermaid(extracted);
+    return check ? null : extracted;
+  } catch {
+    return null;
   }
 }
 
@@ -362,9 +476,12 @@ watch(
   () => {
     if (saveTimer) window.clearTimeout(saveTimer);
     saveTimer = window.setTimeout(() => {
+      const settingsForStorage = settings.rememberCredentials
+        ? { ...settings }
+        : { ...settings, apiKey: "", baseUrl: settings.provider === "custom" ? "" : settings.baseUrl };
       saveState({
-        version: 2,
-        settings: { ...settings },
+        version: 3,
+        settings: settingsForStorage,
         sessions: sessions.value,
         activeSessionId: activeSessionId.value
       });
@@ -406,7 +523,7 @@ watch(
           />
         </div>
         <div class="col-span-5 border-r border-slate-800">
-          <MermaidEditor v-model="mermaidCode" :language="settings.language" />
+          <MermaidEditor v-model="mermaidDraft" :language="settings.language" :error="mermaidError" />
         </div>
         <div class="col-span-4">
           <MermaidPreview :code="mermaidCode" :theme="settings.theme" :language="settings.language" />
