@@ -70,3 +70,7 @@ npm run typecheck
 npm run test
 npm run check
 ```
+
+## История
+
+См. `docs/HISTORY.md` и корневой `CHANGELOG.md`.

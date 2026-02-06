@@ -7,6 +7,7 @@ const dictionaries: Record<Language, Dictionary> = {
     "header.provider": "Провайдер",
     "header.diagram": "Диаграмма",
     "header.settings": "Настройки",
+    "header.help": "Скачать инструкцию",
     "header.language": "Язык",
     "header.toggleHistory": "История чатов",
 
@@ -75,6 +76,7 @@ const dictionaries: Record<Language, Dictionary> = {
     "header.provider": "Provider",
     "header.diagram": "Diagram",
     "header.settings": "Settings",
+    "header.help": "Download guide",
     "header.language": "Language",
     "header.toggleHistory": "Chat history",
 
@@ -143,6 +145,7 @@ const dictionaries: Record<Language, Dictionary> = {
     "header.provider": "Провайдер",
     "header.diagram": "Діаграма",
     "header.settings": "Налаштування",
+    "header.help": "Завантажити інструкцію",
     "header.language": "Мова",
     "header.toggleHistory": "Історія чатів",
 

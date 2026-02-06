@@ -75,8 +75,23 @@ function downloadSvg() {
       if (parts.length === 4 && parts.every((n) => Number.isFinite(n))) {
         svg.setAttribute("width", String(parts[2]));
         svg.setAttribute("height", String(parts[3]));
+        const bg = doc.createElementNS("http://www.w3.org/2000/svg", "rect");
+        bg.setAttribute("x", String(parts[0]));
+        bg.setAttribute("y", String(parts[1]));
+        bg.setAttribute("width", String(parts[2]));
+        bg.setAttribute("height", String(parts[3]));
+        bg.setAttribute("fill", "#ffffff");
+        svg.insertBefore(bg, svg.firstChild);
       }
     }
+    const style = doc.createElementNS("http://www.w3.org/2000/svg", "style");
+    style.textContent = `
+      text { fill: #111827 !important; }
+      .edgePath path, .flowchart-link, line, path, polyline, polygon { stroke: #111827 !important; }
+      .node rect, .node circle, .node ellipse, .node polygon, .node path { fill: #ffffff !important; stroke: #111827 !important; }
+      .label, .nodeLabel, .edgeLabel { color: #111827 !important; fill: #111827 !important; }
+    `;
+    svg.insertBefore(style, svg.firstChild);
     svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
   }
   const serialized = new XMLSerializer().serializeToString(doc);

@@ -2,6 +2,7 @@
 import { DIAGRAM_TYPES, type Provider, type Settings } from "@/types";
 import { ref } from "vue";
 import { t } from "@/lib/i18n";
+import { downloadHelpGuide } from "@/lib/helpGuide";
 
 const props = defineProps<{
   settings: Settings;
@@ -30,6 +31,10 @@ const languageMenuOpen = ref(false);
 function setLanguage(language: Settings["language"]) {
   update({ language });
   languageMenuOpen.value = false;
+}
+
+function onHelpClick() {
+  downloadHelpGuide(props.settings.language);
 }
 </script>
 
@@ -68,6 +73,13 @@ function setLanguage(language: Settings["language"]) {
     </div>
 
     <div class="relative flex items-center justify-end gap-2">
+      <button
+        class="rounded-lg border border-slate-800 bg-slate-900 px-2 py-1 text-sm text-slate-200 hover:bg-slate-800"
+        @click="onHelpClick"
+        :title="t(props.settings.language, 'header.help')"
+      >
+        ?
+      </button>
       <button
         class="rounded-lg border border-slate-800 bg-slate-900 px-2 py-1 text-sm text-slate-200 hover:bg-slate-800"
         @click="languageMenuOpen = !languageMenuOpen"

@@ -57,3 +57,4 @@ Settings, chat history, and the current Mermaid code are stored in `localStorage
 ## Documentation
 
 See `docs/README.md`.
+Recent change history: `CHANGELOG.md`, `docs/HISTORY.md`.

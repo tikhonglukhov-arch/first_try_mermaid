@@ -7,7 +7,7 @@ import MermaidEditor from "@/components/MermaidEditor.vue";
 import MermaidPreview from "@/components/MermaidPreview.vue";
 import SettingsModal from "@/components/SettingsModal.vue";
 import type { ChatMessage, ChatSession, OpenRouterModel, Settings } from "@/types";
-import { buildClarifyPrompt, buildDiagramPrompt } from "@/lib/systemPrompt";
+import { buildClarifyPrompt, buildDiagramPrompt, buildSyntaxGuide } from "@/lib/systemPrompt";
 import { t } from "@/lib/i18n";
 import mermaid from "mermaid";
 import {
@@ -18,6 +18,7 @@ import {
   type OpenAIMessage
 } from "@/lib/openaiClient";
 import { extractMermaidBlock } from "@/lib/parseMermaid";
+import { matchesDiagramType, sanitizeMermaidByType } from "@/lib/diagramParsers";
 import { loadState, saveState } from "@/lib/storage";
 
 function nowId() {
@@ -42,6 +43,9 @@ const persisted = loadState();
 const settings = reactive<Settings>({ ...defaults, ...(persisted?.settings ?? {}) });
 const defaultMermaidCode =
   "flowchart TD\n  A[Describe your system] --> B{AI asks clarifying questions}\n  B -->|Enough info| C[Mermaid code]\n  B -->|Not enough| A";
+const FIX_RETRY_BACKOFF_MS = 500;
+const MAX_FIX_TOTAL_MS = 45000;
+const MAX_FIX_STAGNATION = 8;
 
 function defaultChatTitle() {
   return t(settings.language, "sidebar.newChat");
@@ -376,19 +380,12 @@ async function buildDiagram() {
 
     const { mermaidCode: extracted } = extractMermaidBlock(reply);
     if (extracted) {
-      const error = await tryParseMermaid(extracted);
-      if (!error) {
-        mermaidDraft.value = extracted;
-      } else {
-        const fixed = await tryFixMermaid(extracted, error);
-        if (fixed) {
-          mermaidDraft.value = fixed;
-        } else {
-          mermaidError.value = `${t(settings.language, "editor.invalid")}${error}`;
-        }
-      }
+      const fixedCode = await fixMermaidUntilValid(extracted);
+      mermaidDraft.value = fixedCode;
     }
     autoTitleSessionFromReply(reply);
+  } catch (e: any) {
+    mermaidError.value = e?.message ? String(e.message) : t(settings.language, "editor.invalid");
   } finally {
     isBuilding.value = false;
   }
@@ -434,6 +431,15 @@ async function tryParseMermaid(code: string): Promise<string | null> {
   }
 }
 
+async function tryValidateForSelectedType(code: string): Promise<string | null> {
+  const parseError = await tryParseMermaid(code);
+  if (parseError) return parseError;
+  if (!matchesDiagramType(code, settings.diagramType)) {
+    return `Diagram type mismatch: expected ${settings.diagramType}`;
+  }
+  return null;
+}
+
 async function tryFixMermaid(code: string, error: string): Promise<string | null> {
   const model = selectedModel.value.trim();
   const baseUrl = effectiveBaseUrl.value.trim();
@@ -441,7 +447,12 @@ async function tryFixMermaid(code: string, error: string): Promise<string | null
   const system = [
     "You are a Mermaid syntax fixer.",
     "Return ONLY corrected Mermaid code wrapped in triple backticks with the 'mermaid' language tag.",
-    "Do not add explanations."
+    "Do not add explanations.",
+    "Keep each statement on its own line.",
+    "Fix broken links/line breaks and keep valid syntax for the selected Mermaid diagram type.",
+    "Do not change business meaning; only repair syntax and minimal structure needed for validity.",
+    `Type syntax checklist: ${buildSyntaxGuide(settings.diagramType)}`,
+    `Required diagram type: ${settings.diagramType}.`
   ].join("\n");
   const user = [
     "Fix the Mermaid code so it parses without errors.",
@@ -463,11 +474,61 @@ async function tryFixMermaid(code: string, error: string): Promise<string | null
     });
     const { mermaidCode: extracted } = extractMermaidBlock(reply);
     if (!extracted) return null;
-    const check = await tryParseMermaid(extracted);
+    const check = await tryValidateForSelectedType(extracted);
     return check ? null : extracted;
   } catch {
     return null;
   }
+}
+
+async function fixMermaidUntilValid(initialCode: string): Promise<string> {
+  let current = sanitizeMermaidByType(initialCode, settings.diagramType);
+  let stagnationCount = 0;
+  const startedAt = Date.now();
+  let lastError = t(settings.language, "editor.invalid");
+
+  // Keep fixing until Mermaid parser accepts the diagram.
+  while (true) {
+    const parseError = await tryValidateForSelectedType(current);
+    if (!parseError) return current;
+    lastError = parseError;
+
+    if (Date.now() - startedAt > MAX_FIX_TOTAL_MS) {
+      throw new Error(lastError);
+    }
+    if (stagnationCount >= MAX_FIX_STAGNATION) {
+      throw new Error(lastError);
+    }
+
+    // Local structural cleanup before asking the model.
+    const normalized = sanitizeMermaidByType(current, settings.diagramType);
+    if (normalized.trim() !== current.trim()) {
+      const normalizedError = await tryValidateForSelectedType(normalized);
+      if (!normalizedError) return normalized;
+      current = normalized;
+    }
+
+    const next = await tryFixMermaid(current, parseError);
+    if (!next) {
+      stagnationCount += 1;
+      await wait(FIX_RETRY_BACKOFF_MS * Math.min(stagnationCount, 6));
+      continue;
+    }
+
+    const trimmedNext = next.trim();
+    if (!trimmedNext || trimmedNext === current.trim()) {
+      stagnationCount += 1;
+      await wait(FIX_RETRY_BACKOFF_MS * Math.min(stagnationCount, 6));
+      continue;
+    }
+
+    stagnationCount = 0;
+    current = sanitizeMermaidByType(next, settings.diagramType);
+  }
+}
+
+function wait(ms: number) {
+  return new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 }
 
 let saveTimer: number | null = null;
