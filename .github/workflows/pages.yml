@@ -2,7 +2,10 @@ name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: ["main"]
+    branches:
+      - main
+      - second_try_mermaid
+  workflow_dispatch:
 
 permissions:
   contents: read
